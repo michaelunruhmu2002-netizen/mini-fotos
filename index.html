@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1f3142">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mini-Fotos">
+<title>Mini-Fotos 13×9</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: a calm photo-lab workbench – short words, exact millimetres.
+   IDEA: a cutting mat with a cm grid and ruler; the 13×9 print lies on it, the cut lines marked.
+   PICTURE: the live print on the mat, large and fixed; the active window outlined, its margins measured in place.
+   COLOUR and TYPE: ink-blue mat, white paper, one coral red for cut marks and actions; system font, tabular figures.
+   LAYOUT: tablet landscape = app screen (print left, tools right); portrait and phone = stacked and scrolling. */
+:root{color-scheme:light;--bg:#f6f5f2;--panel:#fff;--ink:#17202a;--muted:#5b6671;--line:#e1ded8;--chip:#f0eee9;--mat:#1f3142;--accent:#d6402b;--mark:#ff6b57;--warn:#a85400;--shadow:0 1px 2px rgba(20,30,40,.05),0 10px 28px rgba(20,30,40,.07)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10151a;--panel:#192027;--ink:#e7ecf1;--muted:#9ba7b3;--line:#2c353e;--chip:#222b34;--mat:#223445;--warn:#f2b45a;--shadow:none}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10151a;--panel:#192027;--ink:#e7ecf1;--muted:#9ba7b3;--line:#2c353e;--chip:#222b34;--mat:#223445;--warn:#f2b45a;--shadow:none}
+*{box-sizing:border-box;min-width:0}
+html{overscroll-behavior-y:contain;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button,label.btn,select{touch-action:manipulation}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;opacity:0}
+.top{max-width:1500px;margin:0 auto;padding:16px max(2vw,12px) 12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,3.2vw,34px);line-height:1.05;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+.sub{margin:5px 0 0;color:var(--muted);font-size:15px;max-width:62ch}
+.top-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.app{max-width:1500px;margin:0 auto;padding:0 max(2vw,12px) 32px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:1000px){.app{grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr);align-items:start}}
+.mat{position:relative;border-radius:18px;padding:34px 18px 28px;display:flex;justify-content:center;overflow:hidden;background-color:var(--mat);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:var(--cm,57px) var(--cm,57px);background-position:var(--gx,0) var(--gy,0)}
+@media (max-width:600px){.mat{padding:30px 10px 26px;border-radius:14px}.land-hide{display:none}}
+.paper{position:relative}
+.ruler{position:absolute;left:0;bottom:100%;margin-bottom:5px;overflow:visible;pointer-events:none}
+.ruler line{stroke:rgba(255,255,255,.5);stroke-width:1}
+.ruler line.c{stroke:var(--mark);stroke-width:2}
+.ruler text{fill:rgba(255,255,255,.8);font:600 13px system-ui,sans-serif;text-anchor:middle}
+.sheet{position:relative;background:#fff}
+#sheet{box-shadow:0 2px 0 rgba(0,0,0,.1),0 16px 36px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.slot{position:absolute;overflow:hidden;background:#edf0f2;z-index:2;outline:none}
+.slot.has{background:#fff}
+#sheet .slot.has{cursor:grab}
+#sheet .slot.sel{box-shadow:0 0 0 2px var(--mark)}
+#sheet .slot:focus-visible{box-shadow:0 0 0 3px var(--mark),0 0 0 6px rgba(255,107,87,.35)}
+.slot img{position:absolute;left:0;top:0;max-width:none;transform-origin:50% 50%;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.slot.drop::after{content:"";position:absolute;inset:0;background:rgba(214,64,43,.22);box-shadow:inset 0 0 0 3px var(--mark)}
+.empty{position:absolute;inset:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed #c3cad1;border-radius:6px;color:#56616c;font-weight:700;font-size:14px;line-height:1.2;text-align:center;padding:4px;cursor:pointer}
+.empty svg{width:28px;height:28px}
+.ghost{position:absolute;left:0;top:0;max-width:none;opacity:0;pointer-events:none;z-index:0;transform-origin:50% 50%;transition:opacity .15s}
+.ghost.on{opacity:.36}
+.cut{position:absolute;z-index:1;pointer-events:none}
+.dims{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:3}
+.dims .d{stroke:var(--accent);stroke-width:1.5}
+.dims .d.w{stroke:#b35c00}
+.dims rect{fill:var(--accent)}
+.dims rect.w{fill:#b35c00}
+.dims text{fill:#fff;font:700 13px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.dims .cm{stroke:var(--mark);stroke-width:2}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.nav .push{margin-left:auto}
+.sheet-label{font-weight:800;font-variant-numeric:tabular-nums;min-width:7.4em;text-align:center}
+.strip{order:10;flex:1 1 100%;position:relative;display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+.mini{position:relative;flex:none;padding:4px;border-radius:10px;border:2px solid transparent;background:var(--panel);cursor:pointer;scroll-snap-align:start;line-height:0}
+.mini.cur{border-color:var(--accent)}
+.mini .sheet{box-shadow:0 1px 4px rgba(0,0,0,.22);pointer-events:none}
+.mini span{position:absolute;z-index:5;right:7px;bottom:7px;padding:0 5px;border-radius:5px;background:rgba(0,0,0,.7);color:#fff;font-size:13px;font-weight:800;line-height:18px}
+.savebtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.savebtns .btn{white-space:normal;text-align:center;padding:6px 10px}
+.savebtns .wide{grid-column:1/-1}
+.readout{display:flex;gap:8px;align-items:flex-start;margin:12px 2px 0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.readout svg{width:20px;height:20px;flex:none;margin-top:1px}
+.readout.warn{color:var(--warn)}
+.note{margin:6px 2px 0;color:var(--muted);font-size:14px}
+.side{display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;box-shadow:var(--shadow)}
+.panel h2{margin:0;font-size:17px;line-height:1.25;font-weight:800}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:15px;line-height:1.1;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.btn:hover{background:var(--chip)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#c23725}
+.btn.icon{width:44px;padding:0}
+.btn svg{width:20px;height:20px;flex:none}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.mini:focus-visible,.thumb:focus-visible,select:focus-visible,input:focus-visible,.switch input:focus-visible+.track{outline:3px solid var(--mark);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.zoom{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.zoom input{flex:1 1 auto;height:44px;accent-color:var(--accent)}
+.zoom output{min-width:4.3em;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:2px;gap:2px}
+.seg button{min-height:38px;padding:0 12px;border:0;border-radius:9px;background:transparent;font-weight:700;font-size:15px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.switch{position:relative;display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.track{flex:none;position:relative;width:50px;height:30px;border-radius:99px;background:var(--line);transition:background .2s}
+.track::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked+.track{background:var(--accent)}
+.switch input:checked+.track::after{transform:translateX(20px)}
+.switch input:disabled+.track{opacity:.45}
+.sw{display:grid;gap:2px;padding-top:3px}
+.sw b{font-size:16px}
+.sw small{color:var(--muted);font-size:14px;line-height:1.4}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;max-height:320px;overflow-y:auto;padding:2px;overscroll-behavior:contain}
+.thumb{position:relative;aspect-ratio:1;border-radius:10px;background:var(--chip) center/cover no-repeat;cursor:pointer;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.thumb.lift{opacity:.35}
+.badge{position:absolute;left:5px;bottom:5px;padding:0 6px;border-radius:6px;background:rgba(0,0,0,.68);color:#fff;font-size:13px;font-weight:800;line-height:20px}
+#purge{margin-top:10px}
+.tray-empty{grid-column:1/-1;margin:0;color:var(--muted);font-size:15px}
+.hint{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.dg{position:fixed;left:0;top:0;width:86px;height:86px;border-radius:12px;border:3px solid #fff;background:#ccc center/cover no-repeat;box-shadow:0 12px 30px rgba(0,0,0,.35);pointer-events:none;z-index:80}
+select.lang{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 10px;font-weight:700;font-size:15px}
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(8,12,16,.5);display:flex;justify-content:flex-end}
+#set{background:rgba(8,12,16,.22)}
+.drawer{width:min(440px,100%);height:100%;overflow-y:auto;background:var(--panel);padding:16px 18px 32px;box-shadow:-12px 0 40px rgba(0,0,0,.25);overscroll-behavior:contain}
+.drawer h3{margin:18px 0 10px;font-size:15px;font-weight:800}
+.field{display:grid;gap:6px;margin:0 0 12px}
+.field label{font-weight:700;font-size:15px;line-height:1.3}
+.field input,.field select{min-height:46px;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.calc{margin:2px 0 14px;padding:10px 12px;border-radius:12px;background:var(--chip);font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.err{margin:0 0 12px;color:var(--accent);font-weight:700}
+.scheme{display:block;width:100%;max-width:300px;height:auto;margin:0 0 14px}
+.pv{justify-content:center;align-items:center;padding:14px}
+.pv-card{width:min(1100px,100%);max-height:100%;overflow:auto;background:var(--panel);border-radius:18px;padding:14px 16px 16px;display:grid;gap:12px}
+.pv-card img{display:block;width:100%;height:auto;max-height:66vh;object-fit:contain;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.25)}
+.busy{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(8,12,16,.45)}
+.busy>div{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:16px;background:var(--panel);font-weight:700;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:95;transform:translate(-50%,12px);width:max-content;max-width:min(560px,calc(100vw - 24px));padding:12px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;line-height:1.4;box-shadow:0 12px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* Tablet quer: wie eine App – Blatt links fest und groß, Werkzeuge rechts scrollen */
+@media (min-width:1000px) and (orientation:landscape) and (min-height:480px){
+  html,body{height:100%}
+  body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  .top{flex:none;width:100%;max-width:none;padding:8px 14px}
+  .sub{display:none}
+  h1{font-size:24px}
+  .app{flex:1 1 auto;min-height:0;width:100%;max-width:none;grid-template-columns:minmax(0,1fr) 372px;gap:14px;padding:0 14px 12px;align-items:stretch}
+  .editor{min-height:0;display:flex;flex-direction:column}
+  .mat{flex:1 1 auto;min-height:0;align-items:center;padding:30px 14px 24px}
+  .nav{flex-wrap:nowrap;margin-top:10px}
+  .strip{order:0;flex:1 1 0;padding:2px}
+  .land-hide{display:none}
+  .readout{margin-top:8px}
+  .side{min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:12px;padding:0 2px 2px}
+  .panel{padding:12px 14px 14px}
+  .tray{max-height:236px}
+}
+@media (prefers-reduced-motion:reduce){.track,.track::after,.ghost,.toast{transition:none}.spin{animation-duration:2.5s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 data-i18n="title">Mini-Fotos</h1>
+    <p class="sub" id="sub">Zwei Fotos auf einem Abzug (13 × 9 cm) – mit gleich breitem Rand zum Ausschneiden</p>
+  </div>
+  <div class="top-actions">
+    <button class="btn primary" id="install" type="button" data-ic="install" hidden><span data-i18n="install">Als App installieren</span></button>
+    <label class="sr" for="lang" data-i18n="language">Sprache</label>
+    <select id="lang" class="lang">
+      <option value="de">Deutsch</option>
+      <option value="ru">Русский</option>
+      <option value="uk">Українська</option>
+    </select>
+    <button class="btn" id="openSet" type="button" data-ic="settings"><span data-i18n="settings">Einstellungen</span></button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="editor" aria-labelledby="sheetLabel">
+    <div class="mat" id="mat">
+      <div class="paper">
+        <svg class="ruler" id="ruler" aria-hidden="true"></svg>
+        <div class="sheet" id="sheet"></div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn icon" id="prev" type="button" data-ic="prev" data-i18n-aria="prev"></button>
+      <span class="sheet-label" id="sheetLabel">Blatt 1 von 1</span>
+      <button class="btn icon" id="next" type="button" data-ic="next" data-i18n-aria="next"></button>
+      <div class="strip" id="strip"></div>
+      <button class="btn push" id="addSheet" type="button" data-ic="sheetAdd" data-i18n-aria="addSheet"><span class="land-hide" data-i18n="addSheet">Neues Blatt</span></button>
+      <button class="btn icon" id="delSheet" type="button" data-ic="trash" data-i18n-aria="delSheet"></button>
+      <label class="btn primary" for="file" role="button" data-ic="addPhoto"><span data-i18n="addPhotos">Fotos hinzufügen</span></label>
+    </div>
+    <p class="readout" id="readout"></p>
+    <p class="note" id="sampleNote" data-i18n="samples" hidden>Das sind Beispielfotos zum Ausprobieren.</p>
+  </section>
+
+  <aside class="side">
+    <section class="panel" aria-labelledby="selTitle">
+      <div class="head">
+        <h2 id="selTitle">Linkes Foto</h2>
+        <div class="seg" role="group">
+          <button type="button" id="selL" data-i18n="leftShort">Links</button>
+          <button type="button" id="selR" data-i18n="rightShort">Rechts</button>
+        </div>
+      </div>
+      <div class="zoom">
+        <button class="btn icon" id="zOut" type="button" data-ic="minus" data-i18n-aria="zoomOut"></button>
+        <input type="range" id="zoom" min="0" max="1000" step="1" value="0" data-i18n-aria="zoom">
+        <button class="btn icon" id="zIn" type="button" data-ic="add" data-i18n-aria="zoomIn"></button>
+        <output id="zVal" for="zoom">100 %</output>
+      </div>
+      <label class="switch"><input type="checkbox" id="lock" checked><span class="track"></span><span class="sw"><b data-i18n="lock">Rand fixiert</b><small id="lockHint"></small></span></label>
+      <div class="tools">
+        <button class="btn" id="fill" type="button" data-ic="fill"><span data-i18n="fill">Füllen</span></button>
+        <button class="btn" id="whole" type="button" data-ic="whole"><span data-i18n="whole">Ganzes Foto</span></button>
+        <button class="btn" id="center" type="button" data-ic="center"><span data-i18n="center">Zentrieren</span></button>
+        <button class="btn" id="rotate" type="button" data-ic="rotate"><span data-i18n="rotate">Drehen</span></button>
+        <button class="btn" id="swap" type="button" data-ic="swap"><span data-i18n="swap">Tauschen</span></button>
+        <button class="btn" id="remove" type="button" data-ic="remove"><span data-i18n="remove">Entfernen</span></button>
+        <button class="btn" id="undo" type="button" data-ic="undo"><span data-i18n="undo">Rückgängig</span></button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="expTitle">
+      <div class="head"><h2 id="expTitle" data-i18n="export">Fertig? Speichern</h2></div>
+      <div class="savebtns">
+        <button class="btn primary" id="dl" type="button" data-ic="download"><span data-i18n="download">Blatt speichern</span></button>
+        <button class="btn" id="dlAll" type="button" data-ic="download"><span data-i18n="downloadAll">Alle Blätter speichern</span></button>
+        <button class="btn wide" id="pvBtn" type="button" data-ic="eye"><span data-i18n="preview">Vorschau</span></button>
+      </div>
+      <p class="hint" id="saveHint"></p>
+      <p class="hint" id="expInfo"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="photosTitle">
+      <div class="head">
+        <h2 id="photosTitle" data-i18n="photos">Deine Fotos</h2>
+        <label class="btn primary" for="file" role="button" data-ic="addPhoto"><span data-i18n="addPhotos">Fotos hinzufügen</span></label>
+      </div>
+      <div class="tray" id="tray"></div>
+      <button class="btn" id="purge" type="button" data-ic="trash" hidden><span id="purgeText">Unbenutzte entfernen</span></button>
+      <p class="hint" data-i18n="trayHint">Antippen: Foto kommt ins markierte Fenster.</p>
+    </section>
+  </aside>
+</main>
+
+<input type="file" id="file" class="sr" accept="image/*" multiple tabindex="-1">
+<div class="dg" id="dg" hidden></div>
+
+<div class="overlay" id="set" hidden>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="head">
+      <h2 id="setTitle" data-i18n="settings">Einstellungen</h2>
+      <button class="btn icon" id="closeSet" type="button" data-ic="close" data-i18n-aria="close"></button>
+    </div>
+    <div class="field">
+      <label for="setLang" data-i18n="language">Sprache</label>
+      <select id="setLang">
+        <option value="de">Deutsch</option>
+        <option value="ru">Русский</option>
+        <option value="uk">Українська</option>
+      </select>
+    </div>
+    <h3 data-i18n="zipTitle">Sicherungs-ZIP</h3>
+    <label class="switch"><input type="checkbox" id="zipToggle" checked><span class="track"></span><span class="sw"><b data-i18n="zipToggle">Bei jedem Speichern eine Sicherungs-ZIP dazulegen</b><small id="zipHint"></small></span></label>
+    <h3 data-i18n="layout">Maße in mm</h3>
+    <svg class="scheme" viewBox="0 0 270 190" role="img" aria-label="A, B, S">
+      <rect x="5" y="5" width="260" height="180" fill="#fff" stroke="#c9ced4" stroke-width="1.5"/>
+      <rect x="21" y="21" width="90" height="135" fill="#dfe5ea"/>
+      <rect x="159" y="21" width="90" height="135" fill="#dfe5ea"/>
+      <line x1="127" y1="5" x2="127" y2="185" stroke="#222" stroke-width="1.2"/>
+      <line x1="143" y1="5" x2="143" y2="185" stroke="#222" stroke-width="1.2"/>
+      <g fill="#d6402b" font-family="system-ui,sans-serif" font-weight="800" font-size="13" text-anchor="middle" dominant-baseline="central">
+        <text x="66" y="13">A</text><text x="13" y="88">A</text><text x="119" y="88">A</text><text x="66" y="171">B</text><text x="135" y="88">S</text>
+        <text x="204" y="13">A</text><text x="151" y="88">A</text><text x="257" y="88">A</text><text x="204" y="171">B</text>
+      </g>
+    </svg>
+    <div class="field">
+      <label for="fPaper" data-i18n="paper">Papierformat</label>
+      <select id="fPaper">
+        <option value="130x90">13 × 9 cm</option>
+        <option value="127x89">12,7 × 8,9 cm</option>
+        <option value="150x100">15 × 10 cm</option>
+        <option value="custom" data-i18n="paperCustom">Eigenes Format</option>
+      </select>
+    </div>
+    <div class="row2" id="customRow" hidden>
+      <div class="field"><label for="fW" data-i18n="paperW">Breite (mm)</label><input id="fW" inputmode="decimal" autocomplete="off"></div>
+      <div class="field"><label for="fH" data-i18n="paperH">Höhe (mm)</label><input id="fH" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="field"><label for="fA" data-i18n="fA">A – Rand oben, außen und zum Strich</label><input id="fA" inputmode="decimal" autocomplete="off"></div>
+    <div class="field"><label for="fB" data-i18n="fB">B – Rand unten</label><input id="fB" inputmode="decimal" autocomplete="off"></div>
+    <div class="field"><label for="fS" data-i18n="fS">S – Abstand zwischen den zwei Schnittlinien</label><input id="fS" inputmode="decimal" autocomplete="off"></div>
+    <p class="calc" id="calc"></p>
+    <p class="err" id="setErr" hidden></p>
+    <div class="row2">
+      <div class="field"><label for="fLines" data-i18n="lines">Schnittlinien</label>
+        <select id="fLines"><option value="full" data-i18n="linesFull">Durchgehend</option><option value="marks" data-i18n="linesMarks">Nur kurze Markierungen</option><option value="none" data-i18n="linesNone">Keine</option></select></div>
+      <div class="field"><label for="fColor" data-i18n="lineColor">Linienfarbe</label>
+        <select id="fColor"><option value="#000000" data-i18n="black">Schwarz</option><option value="#8a9098" data-i18n="grey">Grau</option></select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="fLW" data-i18n="lineW">Linienstärke (mm)</label><input id="fLW" inputmode="decimal" autocomplete="off"></div>
+      <div class="field"><label for="fDpi" data-i18n="dpi">Auflösung</label>
+        <select id="fDpi"><option value="200" data-i18n="dpi200">200 dpi – klein</option><option value="300" data-i18n="dpi300">300 dpi – gut für Abzüge</option><option value="600" data-i18n="dpi600">600 dpi – beste Qualität</option></select></div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="setReset" type="button" data-ic="undo"><span data-i18n="reset">Standardmaße</span></button>
+      <button class="btn" id="restart" type="button" data-ic="trash"><span data-i18n="restart">Neu starten</span></button>
+    </div>
+    <p class="hint" data-i18n="saveNote">Deine Arbeit bleibt auf diesem Gerät gespeichert.</p>
+  </div>
+</div>
+
+<div class="overlay pv" id="pv" hidden>
+  <div class="pv-card" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+    <div class="head" style="margin:0">
+      <h2 id="pvTitle" data-i18n="preview">Vorschau</h2>
+      <button class="btn icon" id="pvClose" type="button" data-ic="close" data-i18n-aria="close"></button>
+    </div>
+    <img id="pvImg" alt="">
+    <p class="hint" id="pvHint" hidden></p>
+    <div class="tools"><button class="btn primary" id="pvDl" type="button" data-ic="download"><span data-i18n="download">Blatt speichern</span></button></div>
+  </div>
+</div>
+
+<div class="busy" id="busy" hidden><div><span class="spin"></span><span id="busyText"></span></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let seq = 0;
+const uid = () => Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------- Texte / тексты / тексти ---------- */
+const TX = {
+de: {
+  title: 'Mini-Fotos', subtitle: 'Zwei Fotos auf einem Abzug ({size} cm) – mit gleich breitem Rand zum Ausschneiden',
+  settings: 'Einstellungen', language: 'Sprache', close: 'Schließen', install: 'Als App installieren',
+  sheetOf: 'Blatt {n} von {m}', sheetN: 'Blatt {n}', prev: 'Vorheriges Blatt', next: 'Nächstes Blatt',
+  addSheet: 'Neues Blatt', delSheet: 'Blatt löschen', swap: 'Tauschen',
+  left: 'Linkes Foto', right: 'Rechtes Foto', leftShort: 'Links', rightShort: 'Rechts',
+  zoomOut: 'Verkleinern', zoomIn: 'Vergrößern', zoom: 'Zoom',
+  lock: 'Rand fixiert', lockOn: 'Das Foto füllt immer das ganze Fenster – alle Ränder bleiben gleich.',
+  lockOff: 'Frei: Du kannst weiter rauszoomen. Dann wird der weiße Rand größer.',
+  fill: 'Füllen', whole: 'Ganzes Foto', center: 'Zentrieren', rotate: 'Drehen', remove: 'Entfernen', undo: 'Rückgängig',
+  photos: 'Deine Fotos', addPhotos: 'Fotos hinzufügen', purge: 'Unbenutzte entfernen ({n})',
+  trayHint: 'Antippen: Das Foto kommt ins markierte Fenster. Gedrückt halten und ziehen: auf ein Fenster schieben. Im Fenster: mit einem Finger verschieben, mit zwei Fingern zoomen.',
+  trayEmpty: 'Noch keine Fotos. Du kannst mehrere auf einmal auswählen – sie werden der Reihe nach verteilt (1+2, 3+4 …).',
+  export: 'Fertig? Speichern', preview: 'Vorschau', download: 'Blatt speichern', downloadAll: 'Alle Blätter speichern',
+  exportInfo: '{size} cm · {px} Pixel · {dpi} dpi · JPG',
+  saveHint: 'Jedes Blatt kommt als eigenes JPG in den Ordner „Download“, dazu eine Sicherungs-ZIP. Fragt Chrome beim ersten Mal nach mehreren Downloads: „Zulassen“ tippen.',
+  saveHintNoZip: 'Jedes Blatt kommt als eigenes JPG in den Ordner „Download“. Fragt Chrome beim ersten Mal nach mehreren Downloads: „Zulassen“ tippen.',
+  saveHintClaude: 'Beim Speichern fragt Claude kurz nach – dann bestätigen.',
+  savedZip: 'Gespeichert: {n} × JPG + Sicherungs-ZIP (Ordner „Download“)', savedN: 'Gespeichert: {n} × JPG (Ordner „Download“)',
+  zipTitle: 'Sicherungs-ZIP', zipToggle: 'Bei jedem Speichern eine Sicherungs-ZIP dazulegen',
+  zipHint: 'Die ZIP enthält dieselben Bilder und liegt im Ordner „Download“. Die Galerie zeigt ZIP-Dateien nicht an – so bleiben sie erhalten, auch wenn Fotos dort gelöscht werden.',
+  zipClaude: 'Die Sicherungs-ZIP gibt es nur in der App aus Chrome.',
+  emptySlot: 'Foto einfügen', emptySel: 'Das markierte Fenster ist leer – tippe unten auf ein Foto oder füge neue hinzu.',
+  okMargins: 'Ränder gleich: {a} mm oben, außen und zum Strich · unten {b} mm',
+  bigMargins: 'Weißer Rand größer als eingestellt: oben {t} · außen {o} · zum Strich {i} · unten {b} mm',
+  samples: 'Das sind Beispielfotos zum Ausprobieren. Mit „Fotos hinzufügen“ kommen deine eigenen hinein.',
+  loading: 'Fotos werden geladen … {n} von {m}', rendering: 'Bild wird erstellt …', zipping: 'Blatt {n} von {m} wird erstellt …',
+  errDecode: 'Konnte nicht geöffnet werden: {name}. HEIC-Fotos bitte vorher als JPG speichern.',
+  errRender: 'Das Bild konnte nicht erstellt werden. Stell in den Einstellungen 200 oder 300 dpi ein und versuch es nochmal.',
+  declined: 'Speichern abgebrochen.', waitRetry: 'Bitte kurz warten und nochmal tippen.', tooLarge: 'Datei zu groß – stell in den Einstellungen 300 dpi ein.',
+  noSaveHere: 'In dieser Ansicht kann nicht gespeichert werden. Öffne die App in Chrome.',
+  holdToSave: 'Speichern geht hier nicht direkt: Bild gedrückt halten → „Bild herunterladen“.',
+  emptyExport: 'Auf diesem Blatt ist noch kein Foto.', sheetDeleted: 'Blatt gelöscht – mit „Rückgängig“ holst du es zurück.',
+  nothingUndo: 'Nichts zum Rückgängigmachen.', pickBelow: 'Tippe auf ein Foto in „Deine Fotos“ – es kommt dann in dieses Fenster.',
+  layout: 'Maße in mm', paper: 'Papierformat', paperCustom: 'Eigenes Format', paperW: 'Breite (mm)', paperH: 'Höhe (mm)',
+  fA: 'A – Rand oben, außen und zum Strich', fB: 'B – Rand unten', fS: 'S – Abstand zwischen den zwei Schnittlinien',
+  windowInfo: 'Fotofenster: {w} × {h} mm ({r}) · Karte nach dem Schneiden: {cw} × {ch} mm',
+  lines: 'Schnittlinien', linesFull: 'Durchgehend', linesMarks: 'Nur kurze Markierungen', linesNone: 'Keine',
+  lineColor: 'Linienfarbe', black: 'Schwarz', grey: 'Grau', lineW: 'Linienstärke (mm)',
+  dpi: 'Auflösung', dpi200: '200 dpi – klein', dpi300: '300 dpi – gut für Abzüge', dpi600: '600 dpi – beste Qualität',
+  reset: 'Standardmaße', restart: 'Neu starten', restartConfirm: 'Wirklich alle Fotos entfernen?',
+  invalid: 'Diese Maße passen nicht zusammen – das Fotofenster wäre zu klein.',
+  saveNote: 'Deine Arbeit bleibt auf diesem Gerät gespeichert, auch wenn du die App schließt.',
+  cm: 'cm', sample: 'Beispiel'
+},
+ru: {
+  title: 'Мини-фото', subtitle: 'Два фото на одном отпечатке ({size} см) — с одинаковой белой рамкой для вырезания',
+  settings: 'Настройки', language: 'Язык', close: 'Закрыть', install: 'Установить как приложение',
+  sheetOf: 'Лист {n} из {m}', sheetN: 'Лист {n}', prev: 'Предыдущий лист', next: 'Следующий лист',
+  addSheet: 'Новый лист', delSheet: 'Удалить лист', swap: 'Поменять',
+  left: 'Левое фото', right: 'Правое фото', leftShort: 'Слева', rightShort: 'Справа',
+  zoomOut: 'Уменьшить', zoomIn: 'Увеличить', zoom: 'Масштаб',
+  lock: 'Фиксированная рамка', lockOn: 'Фото всегда заполняет всё окно — рамка везде одинаковая.',
+  lockOff: 'Свободно: можно уменьшать дальше. Тогда белая рамка станет шире.',
+  fill: 'Заполнить', whole: 'Всё фото', center: 'По центру', rotate: 'Повернуть', remove: 'Убрать', undo: 'Отменить',
+  photos: 'Ваши фото', addPhotos: 'Добавить фото', purge: 'Убрать неиспользованные ({n})',
+  trayHint: 'Нажмите — фото встанет в выделенное окно. Удерживайте и тяните — перетащите в нужное окно. В окне: одним пальцем двигать, двумя — масштабировать.',
+  trayEmpty: 'Фото пока нет. Можно выбрать сразу несколько — они встанут по порядку (1+2, 3+4 …).',
+  export: 'Готово? Сохранить', preview: 'Просмотр', download: 'Сохранить лист', downloadAll: 'Сохранить все листы',
+  exportInfo: '{size} см · {px} пикселей · {dpi} dpi · JPG',
+  saveHint: 'Каждый лист сохраняется отдельным JPG в папку «Download», плюс ZIP-копия. В первый раз Chrome спросит, можно ли скачивать несколько файлов, — нажмите «Разрешить».',
+  saveHintNoZip: 'Каждый лист сохраняется отдельным JPG в папку «Download». В первый раз Chrome спросит, можно ли скачивать несколько файлов, — нажмите «Разрешить».',
+  saveHintClaude: 'При сохранении Claude попросит подтвердить — подтвердите.',
+  savedZip: 'Сохранено: {n} × JPG + ZIP-копия (папка «Download»)', savedN: 'Сохранено: {n} × JPG (папка «Download»)',
+  zipTitle: 'ZIP-копия', zipToggle: 'При каждом сохранении добавлять ZIP-копию',
+  zipHint: 'ZIP содержит те же изображения и лежит в папке «Download». Галерея не показывает ZIP-файлы — копия сохранится, даже если фото удалить в галерее.',
+  zipClaude: 'ZIP-копия есть только в приложении из Chrome.',
+  emptySlot: 'Вставить фото', emptySel: 'Выделенное окно пустое — нажмите на фото внизу или добавьте новые.',
+  okMargins: 'Рамка одинаковая: {a} мм сверху, снаружи и до линии · снизу {b} мм',
+  bigMargins: 'Белая рамка шире заданной: сверху {t} · снаружи {o} · до линии {i} · снизу {b} мм',
+  samples: 'Это примеры, чтобы попробовать. Через «Добавить фото» вставьте свои.',
+  loading: 'Загрузка фото … {n} из {m}', rendering: 'Создаётся изображение …', zipping: 'Создаётся лист {n} из {m} …',
+  errDecode: 'Не удалось открыть: {name}. Фото в формате HEIC сначала сохраните как JPG.',
+  errRender: 'Не удалось создать изображение. Выберите в настройках 200 или 300 dpi и попробуйте ещё раз.',
+  declined: 'Сохранение отменено.', waitRetry: 'Подождите немного и нажмите ещё раз.', tooLarge: 'Файл слишком большой — выберите в настройках 300 dpi.',
+  noSaveHere: 'В этом окне сохранить нельзя. Откройте приложение в Chrome.',
+  holdToSave: 'Здесь нельзя сохранить напрямую: удерживайте изображение → «Скачать изображение».',
+  emptyExport: 'На этом листе ещё нет фото.', sheetDeleted: 'Лист удалён — кнопка «Отменить» вернёт его.',
+  nothingUndo: 'Нечего отменять.', pickBelow: 'Нажмите на фото в разделе «Ваши фото» — оно встанет в это окно.',
+  layout: 'Размеры в мм', paper: 'Формат бумаги', paperCustom: 'Свой формат', paperW: 'Ширина (мм)', paperH: 'Высота (мм)',
+  fA: 'A — поле сверху, снаружи и до линии', fB: 'B — поле снизу', fS: 'S — расстояние между двумя линиями разреза',
+  windowInfo: 'Окно фото: {w} × {h} мм ({r}) · карточка после разреза: {cw} × {ch} мм',
+  lines: 'Линии разреза', linesFull: 'Сплошные', linesMarks: 'Только короткие метки', linesNone: 'Нет',
+  lineColor: 'Цвет линий', black: 'Чёрный', grey: 'Серый', lineW: 'Толщина линий (мм)',
+  dpi: 'Разрешение', dpi200: '200 dpi — маленький', dpi300: '300 dpi — хорошо для печати', dpi600: '600 dpi — лучшее качество',
+  reset: 'Стандартные размеры', restart: 'Начать заново', restartConfirm: 'Точно убрать все фото?',
+  invalid: 'Эти размеры не подходят — окно фото получится слишком маленьким.',
+  saveNote: 'Работа сохраняется на этом устройстве, даже если закрыть приложение.',
+  cm: 'см', sample: 'Пример'
+},
+uk: {
+  title: 'Міні-фото', subtitle: 'Два фото на одному відбитку ({size} см) — з однаковою білою рамкою для вирізання',
+  settings: 'Налаштування', language: 'Мова', close: 'Закрити', install: 'Встановити як застосунок',
+  sheetOf: 'Аркуш {n} з {m}', sheetN: 'Аркуш {n}', prev: 'Попередній аркуш', next: 'Наступний аркуш',
+  addSheet: 'Новий аркуш', delSheet: 'Видалити аркуш', swap: 'Поміняти',
+  left: 'Ліве фото', right: 'Праве фото', leftShort: 'Ліворуч', rightShort: 'Праворуч',
+  zoomOut: 'Зменшити', zoomIn: 'Збільшити', zoom: 'Масштаб',
+  lock: 'Фіксована рамка', lockOn: 'Фото завжди заповнює все вікно — рамка всюди однакова.',
+  lockOff: 'Вільно: можна зменшувати далі. Тоді біла рамка стане ширшою.',
+  fill: 'Заповнити', whole: 'Усе фото', center: 'По центру', rotate: 'Повернути', remove: 'Прибрати', undo: 'Скасувати',
+  photos: 'Ваші фото', addPhotos: 'Додати фото', purge: 'Прибрати невикористані ({n})',
+  trayHint: 'Торкніться — фото стане у виділене вікно. Утримуйте й тягніть — перетягніть у потрібне вікно. У вікні: одним пальцем рухати, двома — масштабувати.',
+  trayEmpty: 'Фото поки немає. Можна вибрати одразу кілька — вони стануть по черзі (1+2, 3+4 …).',
+  export: 'Готово? Зберегти', preview: 'Перегляд', download: 'Зберегти аркуш', downloadAll: 'Зберегти всі аркуші',
+  exportInfo: '{size} см · {px} пікселів · {dpi} dpi · JPG',
+  saveHint: 'Кожен аркуш зберігається окремим JPG у папку «Download», плюс ZIP-копія. Першого разу Chrome запитає, чи можна завантажувати кілька файлів, — натисніть «Дозволити».',
+  saveHintNoZip: 'Кожен аркуш зберігається окремим JPG у папку «Download». Першого разу Chrome запитає, чи можна завантажувати кілька файлів, — натисніть «Дозволити».',
+  saveHintClaude: 'Під час збереження Claude попросить підтвердити — підтвердьте.',
+  savedZip: 'Збережено: {n} × JPG + ZIP-копія (папка «Download»)', savedN: 'Збережено: {n} × JPG (папка «Download»)',
+  zipTitle: 'ZIP-копія', zipToggle: 'Під час кожного збереження додавати ZIP-копію',
+  zipHint: 'ZIP містить ті самі зображення й лежить у папці «Download». Галерея не показує ZIP-файли — копія збережеться, навіть якщо фото видалити в галереї.',
+  zipClaude: 'ZIP-копія є лише в застосунку з Chrome.',
+  emptySlot: 'Вставити фото', emptySel: 'Виділене вікно порожнє — торкніться фото внизу або додайте нові.',
+  okMargins: 'Рамка однакова: {a} мм зверху, зовні й до лінії · знизу {b} мм',
+  bigMargins: 'Біла рамка ширша за задану: зверху {t} · зовні {o} · до лінії {i} · знизу {b} мм',
+  samples: 'Це приклади, щоб спробувати. Через «Додати фото» вставте свої.',
+  loading: 'Завантаження фото … {n} з {m}', rendering: 'Створюється зображення …', zipping: 'Створюється аркуш {n} з {m} …',
+  errDecode: 'Не вдалося відкрити: {name}. Фото у форматі HEIC спершу збережіть як JPG.',
+  errRender: 'Не вдалося створити зображення. Виберіть у налаштуваннях 200 або 300 dpi і спробуйте ще раз.',
+  declined: 'Збереження скасовано.', waitRetry: 'Зачекайте трохи й натисніть ще раз.', tooLarge: 'Файл завеликий — виберіть у налаштуваннях 300 dpi.',
+  noSaveHere: 'У цьому вікні зберегти не можна. Відкрийте застосунок у Chrome.',
+  holdToSave: 'Тут не можна зберегти напряму: утримуйте зображення → «Завантажити зображення».',
+  emptyExport: 'На цьому аркуші ще немає фото.', sheetDeleted: 'Аркуш видалено — кнопка «Скасувати» поверне його.',
+  nothingUndo: 'Нічого скасовувати.', pickBelow: 'Торкніться фото в розділі «Ваші фото» — воно стане в це вікно.',
+  layout: 'Розміри в мм', paper: 'Формат паперу', paperCustom: 'Власний формат', paperW: 'Ширина (мм)', paperH: 'Висота (мм)',
+  fA: 'A — поле зверху, зовні й до лінії', fB: 'B — поле знизу', fS: 'S — відстань між двома лініями розрізу',
+  windowInfo: 'Вікно фото: {w} × {h} мм ({r}) · картка після розрізання: {cw} × {ch} мм',
+  lines: 'Лінії розрізу', linesFull: 'Суцільні', linesMarks: 'Лише короткі мітки', linesNone: 'Немає',
+  lineColor: 'Колір ліній', black: 'Чорний', grey: 'Сірий', lineW: 'Товщина ліній (мм)',
+  dpi: 'Роздільна здатність', dpi200: '200 dpi — маленький', dpi300: '300 dpi — добре для друку', dpi600: '600 dpi — найкраща якість',
+  reset: 'Стандартні розміри', restart: 'Почати знову', restartConfirm: 'Справді прибрати всі фото?',
+  invalid: 'Ці розміри не підходять — вікно фото буде замалим.',
+  saveNote: 'Робота зберігається на цьому пристрої, навіть якщо закрити застосунок.',
+  cm: 'см', sample: 'Приклад'
+}};
+
+const LS = {
+  get(key, d) { try { const v = localStorage.getItem(key); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* kein Speicher */ } }
+};
+let lang = LS.get('mf.lang', null);
+if (!TX[lang]) { const n = String(navigator.language || 'de').slice(0, 2).toLowerCase(); lang = TX[n] ? n : 'de'; }
+const t = (key, v) => { let s = TX[lang][key] ?? TX.de[key] ?? key; if (v) for (const n in v) s = s.split('{' + n + '}').join(v[n]); return s; };
+const nf = (v, d = 1) => new Intl.NumberFormat(lang, {minimumFractionDigits: d, maximumFractionDigits: d}).format(Math.abs(v) < 0.05 ? 0 : v);
+const nfs = v => new Intl.NumberFormat(lang, {maximumFractionDigits: 2, useGrouping: false}).format(v);
+const framed = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+const inClaude = () => !!(window.claude && typeof window.claude.use === 'function');
+const LANDQ = matchMedia('(min-width:1000px) and (orientation:landscape) and (min-height:480px)');
+
+/* ---------- Icons ---------- */
+const sv = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  add: sv('<path d="M12 5v14M5 12h14"/>'), minus: sv('<path d="M5 12h14"/>'),
+  prev: sv('<path d="M15 18l-6-6 6-6"/>'), next: sv('<path d="M9 18l6-6-6-6"/>'),
+  trash: sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  swap: sv('<path d="M4 8h15l-3-3M20 16H5l3 3"/>'),
+  undo: sv('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+  rotate: sv('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),
+  fill: sv('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
+  whole: sv('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>'),
+  center: sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+  remove: sv('<path d="M6 6l12 12M18 6L6 18"/>'), close: sv('<path d="M6 6l12 12M18 6L6 18"/>'),
+  addPhoto: sv('<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M16 5h6M19 2v6"/><path d="M3 16l5-5 4 4"/>'),
+  settings: sv('<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'),
+  eye: sv('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  download: sv('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  install: sv('<rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/>'),
+  sheetAdd: sv('<rect x="3" y="6" width="18" height="13" rx="1.5"/><path d="M12 9.5v6M9 12.5h6"/>'),
+  check: sv('<path d="M5 12l5 5L20 7"/>'), warn: sv('<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h0"/>')
+};
+
+/* ---------- Maße (alles in mm) ---------- */
+const DEF = {paperW: 130, paperH: 90, gap: 8, margin: 8, bottom: 14.5, lines: 'full', lineColor: '#000000', lineW: 0.25, dpi: 300};
+function geo(l) {
+  l = l || L;
+  const cellW = (l.paperW - l.gap) / 2, w = cellW - 2 * l.margin, h = l.paperH - l.margin - l.bottom;
+  return {cellW, w, h, cut: [cellW, cellW + l.gap], cell: [[0, cellW], [cellW + l.gap, l.paperW]],
+    win: [{x: l.margin, y: l.margin, w, h}, {x: cellW + l.gap + l.margin, y: l.margin, w, h}]};
+}
+function validLayout(l) {
+  if (!['paperW', 'paperH', 'gap', 'margin', 'bottom', 'lineW'].every(n => Number.isFinite(l[n]))) return false;
+  const g = geo(l);
+  return l.paperW >= 50 && l.paperW <= 400 && l.paperH >= 40 && l.paperH <= 400 && l.gap >= 0 && l.margin >= 0 && l.bottom >= 0 && l.lineW >= 0.05 && l.lineW <= 3 && g.w >= 10 && g.h >= 10;
+}
+function sane(o) {
+  const n = Object.assign({}, DEF);
+  if (o && typeof o === 'object') {
+    for (const key of ['paperW', 'paperH', 'gap', 'margin', 'bottom', 'lineW']) if (Number.isFinite(o[key])) n[key] = o[key];
+    if (['full', 'marks', 'none'].includes(o.lines)) n.lines = o.lines;
+    if (/^#[0-9a-f]{6}$/i.test(o.lineColor)) n.lineColor = o.lineColor;
+    if ([200, 300, 600].includes(o.dpi)) n.dpi = o.dpi;
+  }
+  return validLayout(n) ? n : Object.assign({}, DEF);
+}
+let L = sane(LS.get('mf.layout', null));
+let zipWanted = LS.get('mf.zip', true) !== false;
+const zipOn = () => zipWanted && !inClaude();
+const sizeLabel = () => `${nfs(L.paperW / 10)} × ${nfs(L.paperH / 10)}`;
+function ratioName(w, h) {
+  const r = w / h;
+  for (const [a, b] of [[1, 1], [2, 3], [3, 4], [4, 5], [5, 7], [9, 16], [3, 2], [4, 3], [5, 4], [7, 5], [16, 9]]) if (Math.abs(r - a / b) / (a / b) < 0.006) return a + ':' + b;
+  return '1:' + nf(h / w, 2);
+}
+
+/* ---------- Zustand ---------- */
+let photos = [], sheets = [], cur = 0, sel = 0, undo = [];
+const newSlot = pid => ({pid: pid || null, z: 1, x: 0, y: 0, r: 0, free: false});
+const newSheet = () => ({id: uid(), slots: [newSlot(), newSlot()]});
+const P = id => (id ? photos.find(p => p.id === id) : undefined);
+const S = () => sheets[cur];
+const snap = () => JSON.stringify({sheets, cur, sel});
+function snapshot() { undo.push(snap()); if (undo.length > 60) undo.shift(); }
+function fixSlot(o) {
+  const s = newSlot();
+  if (o && typeof o === 'object') {
+    if (typeof o.pid === 'string') s.pid = o.pid;
+    for (const key of ['z', 'x', 'y']) if (Number.isFinite(o[key])) s[key] = o[key];
+    if ([0, 1, 2, 3].includes(o.r)) s.r = o.r;
+    s.free = !!o.free;
+  }
+  return s;
+}
+
+/* Foto im Fenster: z = Zoom relativ zu "füllt das Fenster", x/y = Versatz der Fotomitte in Fensterbreiten/-höhen */
+function fit(slot, win) {
+  const p = P(slot.pid); if (!p) return null;
+  const ew = slot.r % 2 ? p.h : p.w, eh = slot.r % 2 ? p.w : p.h;
+  const cover = Math.max(win.w / ew, win.h / eh), contain = Math.min(win.w / ew, win.h / eh);
+  return {p, ew, eh, cover, contain, zMin: slot.free ? Math.min(1, 0.5 * contain / cover) : 1, zMax: 8};
+}
+function clampSlot(slot, win) {
+  const f = fit(slot, win); if (!f) return null;
+  slot.z = clamp(slot.z, f.zMin, f.zMax);
+  const s = f.cover * slot.z, mx = Math.abs(f.ew * s / win.w - 1) / 2, my = Math.abs(f.eh * s / win.h - 1) / 2;
+  slot.x = clamp(slot.x, -mx, mx); slot.y = clamp(slot.y, -my, my);
+  return f;
+}
+function rectOf(slot, win) {
+  const f = clampSlot(slot, win); if (!f) return null;
+  const s = f.cover * slot.z, w = f.ew * s, h = f.eh * s;
+  const cx = win.x + win.w / 2 + slot.x * win.w, cy = win.y + win.h / 2 + slot.y * win.h;
+  return {f, s, w, h, cx, cy, x: cx - w / 2, y: cy - h / 2};
+}
+function marginsOf(i, sh) {
+  sh = sh || S();
+  const g = geo(), win = g.win[i], r = rectOf(sh.slots[i], win);
+  let vis = win, covered = true;
+  if (r) {
+    const x1 = Math.max(win.x, r.x), y1 = Math.max(win.y, r.y), x2 = Math.min(win.x + win.w, r.x + r.w), y2 = Math.min(win.y + win.h, r.y + r.h);
+    vis = {x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1)};
+    covered = sh.slots[i].z > 0.9995;
+  }
+  const [a, b] = g.cell[i], left = vis.x - a, right = b - vis.x - vis.w;
+  return {has: !!r, covered, vis, top: vis.y, bottom: L.paperH - vis.y - vis.h, outer: i ? right : left, inner: i ? left : right};
+}
+
+/* ---------- Editor ---------- */
+const mat = $('#mat'), sheetEl = $('#sheet'), ruler = $('#ruler');
+let k = 5, ghost = null, gest = null, stableH = 0, lastVW = 0, pendingResize = false;
+
+function targetWidth() {
+  const cs = getComputedStyle(mat);
+  const availW = mat.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  let maxH;
+  if (LANDQ.matches) maxH = mat.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  else {
+    if (innerWidth !== lastVW) { lastVW = innerWidth; stableH = innerHeight; } else stableH = Math.max(stableH, innerHeight);
+    maxH = Math.max(220, stableH * 0.62);
+  }
+  return Math.floor(Math.max(150, Math.min(availW, Math.max(120, maxH) * L.paperW / L.paperH)));
+}
+function cutsHTML(g, kk, H, mini) {
+  if (L.lines === 'none') return '';
+  const lw = Math.max(mini ? 0.6 : 1, L.lineW * kk), len = Math.min(6, L.paperH / 4) * kk, c = L.lineColor;
+  return g.cut.map(x => {
+    const l = x * kk - lw / 2;
+    return L.lines === 'full'
+      ? `<i class="cut" style="left:${l}px;top:0;width:${lw}px;height:${H}px;background:${c}"></i>`
+      : `<i class="cut" style="left:${l}px;top:0;width:${lw}px;height:${len}px;background:${c}"></i><i class="cut" style="left:${l}px;top:${H - len}px;width:${lw}px;height:${len}px;background:${c}"></i>`;
+  }).join('');
+}
+function buildEditor() {
+  const w = targetWidth(); k = w / L.paperW;
+  const g = geo(), H = L.paperH * k, sh = S();
+  sheetEl.style.width = w + 'px'; sheetEl.style.height = H + 'px';
+  let h = '<img class="ghost" id="ghost" alt="" draggable="false">' + cutsHTML(g, k, H, false);
+  sh.slots.forEach((slot, i) => {
+    const wn = g.win[i], p = P(slot.pid);
+    h += `<div class="slot${p ? ' has' : ''}${i === sel ? ' sel' : ''}" data-i="${i}" tabindex="0" aria-label="${esc(t(i ? 'right' : 'left'))}" style="left:${wn.x * k}px;top:${wn.y * k}px;width:${wn.w * k}px;height:${wn.h * k}px">` +
+      (p ? `<img src="${p.prev}" alt="" draggable="false">` : `<div class="empty">${ICON.addPhoto}<span>${esc(t('emptySlot'))}</span></div>`) + '</div>';
+  });
+  sheetEl.innerHTML = h + '<svg class="dims" id="dims" aria-hidden="true"></svg>';
+  ghost = $('#ghost');
+  updSlot(0); updSlot(1); drawRuler(); drawDims(); gridAlign();
+}
+function updSlot(i) {
+  const el = sheetEl.querySelector(`.slot[data-i="${i}"]`), img = el && el.querySelector('img');
+  if (!img) return;
+  const slot = S().slots[i], win = geo().win[i], r = rectOf(slot, win); if (!r) return;
+  const iw = r.f.p.w * r.s * k, ih = r.f.p.h * r.s * k, rot = ` rotate(${slot.r * 90}deg)`;
+  img.style.width = iw + 'px'; img.style.height = ih + 'px';
+  img.style.transform = `translate(${(r.cx - win.x) * k - iw / 2}px,${(r.cy - win.y) * k - ih / 2}px)` + rot;
+  if (gest && gest.i === i && ghost) {
+    ghost.style.width = iw + 'px'; ghost.style.height = ih + 'px';
+    ghost.style.transform = `translate(${r.cx * k - iw / 2}px,${r.cy * k - ih / 2}px)` + rot;
+  }
+}
+function drawRuler() {
+  const W = L.paperW * k, g = geo(), step = 10 * k >= 34 ? 1 : 2;
+  ruler.setAttribute('width', W); ruler.setAttribute('height', 24);
+  let o = '';
+  for (let mm = 0; mm <= L.paperW + 1e-6; mm++) {
+    const x = mm * k, cm = mm % 10 === 0, half = mm % 5 === 0;
+    if (!cm && !half && k < 3.2) continue;
+    o += `<line x1="${x}" y1="${24 - (cm ? 9 : half ? 6 : 3.5)}" x2="${x}" y2="24"/>`;
+    if (cm && (mm / 10) % step === 0) o += `<text x="${x}" y="9">${mm / 10}</text>`;
+  }
+  for (const c of g.cut) o += `<line class="c" x1="${c * k}" y1="11" x2="${c * k}" y2="24"/>`;
+  ruler.innerHTML = o;
+}
+function dimLine(x1, y1, x2, y2, val, w) {
+  const vert = Math.abs(x1 - x2) < 0.01, len = vert ? y2 - y1 : x2 - x1;
+  if (len < 3) return '';
+  const c = 4;
+  let s = `<line class="d${w}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  s += vert ? `<line class="d${w}" x1="${x1 - c}" y1="${y1}" x2="${x1 + c}" y2="${y1}"/><line class="d${w}" x1="${x2 - c}" y1="${y2}" x2="${x2 + c}" y2="${y2}"/>`
+            : `<line class="d${w}" x1="${x1}" y1="${y1 - c}" x2="${x1}" y2="${y1 + c}"/><line class="d${w}" x1="${x2}" y1="${y2 - c}" x2="${x2}" y2="${y2 + c}"/>`;
+  const txt = nf(val), tw = txt.length * 7.8 + 12, th = 20, cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+  if (len >= (vert ? th + 4 : tw + 4)) s += `<rect class="${w.trim()}" x="${cx - tw / 2}" y="${cy - th / 2}" width="${tw}" height="${th}" rx="6"/><text x="${cx}" y="${cy + 0.5}">${txt}</text>`;
+  return s;
+}
+function drawDims() {
+  const svg = $('#dims'); if (!svg) return;
+  const g = geo(), W = L.paperW * k, H = L.paperH * k;
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let o = '';
+  for (const c of g.cut) o += `<line class="cm" x1="${c * k}" y1="${H + 5}" x2="${c * k}" y2="${H + 17}"/>`;
+  const m = marginsOf(sel);
+  if (m.has && m.vis.w > 0 && m.vis.h > 0) {
+    const v = m.vis, w = m.covered ? '' : ' w', mx = (v.x + v.w / 2) * k, my = (v.y + v.h / 2) * k, [a, b] = g.cell[sel];
+    o += dimLine(mx, 0, mx, v.y * k, m.top, w) + dimLine(mx, (v.y + v.h) * k, mx, H, m.bottom, w);
+    o += dimLine(a * k, my, v.x * k, my, sel ? m.inner : m.outer, w) + dimLine((v.x + v.w) * k, my, b * k, my, sel ? m.outer : m.inner, w);
+  }
+  svg.innerHTML = o;
+}
+function gridAlign() {
+  const cm = 10 * k, mr = mat.getBoundingClientRect(), sr = sheetEl.getBoundingClientRect();
+  mat.style.setProperty('--cm', cm + 'px');
+  mat.style.setProperty('--gx', ((sr.left - mr.left) % cm) + 'px');
+  mat.style.setProperty('--gy', ((sr.top - mr.top) % cm) + 'px');
+}
+
+/* ---------- Seitenteile ---------- */
+function renderNav() {
+  $('#sheetLabel').textContent = t('sheetOf', {n: cur + 1, m: sheets.length});
+  $('#prev').disabled = cur === 0; $('#next').disabled = cur >= sheets.length - 1;
+}
+function renderControls() {
+  const slot = S().slots[sel], f = clampSlot(slot, geo().win[sel]);
+  $('#selTitle').textContent = t(sel ? 'right' : 'left');
+  $('#selL').setAttribute('aria-pressed', String(sel === 0)); $('#selR').setAttribute('aria-pressed', String(sel === 1));
+  for (const id of ['zOut', 'zIn', 'zoom', 'fill', 'whole', 'center', 'rotate', 'remove', 'lock']) $('#' + id).disabled = !f;
+  $('#swap').disabled = !S().slots.some(s => P(s.pid));
+  $('#undo').disabled = !undo.length;
+  if (f) {
+    $('#zoom').value = Math.round(1000 * Math.log(slot.z / f.zMin) / Math.log(f.zMax / f.zMin));
+    $('#zVal').textContent = Math.round(slot.z * 100) + ' %';
+    $('#lock').checked = !slot.free;
+  } else { $('#zVal').textContent = '–'; $('#lock').checked = true; }
+  $('#lockHint').textContent = t($('#lock').checked ? 'lockOn' : 'lockOff');
+}
+function renderReadout() {
+  const el = $('#readout'), m = marginsOf(sel);
+  if (!m.has) { el.className = 'readout'; el.textContent = t('emptySel'); return; }
+  if (m.covered) { el.className = 'readout'; el.innerHTML = ICON.check + '<span>' + esc(t('okMargins', {a: nf(L.margin), b: nf(L.bottom)})) + '</span>'; }
+  else { el.className = 'readout warn'; el.innerHTML = ICON.warn + '<span>' + esc(t('bigMargins', {t: nf(m.top), o: nf(m.outer), i: nf(m.inner), b: nf(m.bottom)})) + '</span>'; }
+}
+function renderTray() {
+  const used = {};
+  sheets.forEach((sh, n) => sh.slots.forEach(s => { if (P(s.pid)) (used[s.pid] = used[s.pid] || []).includes(n + 1) || used[s.pid].push(n + 1); }));
+  $('#tray').innerHTML = photos.length ? photos.map(p =>
+    `<div class="thumb" data-pid="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.sample ? t('sample') : p.name)}" style="background-image:url('${p.thumb}')">` +
+    (used[p.id] ? `<span class="badge">${used[p.id].join(', ')}</span>` : '') + '</div>').join('')
+    : `<p class="tray-empty">${esc(t('trayEmpty'))}</p>`;
+  const unused = photos.filter(p => !used[p.id]).length;
+  $('#purge').hidden = !unused; $('#purgeText').textContent = t('purge', {n: unused});
+}
+function miniHTML(sh, kk) {
+  const g = geo(), H = L.paperH * kk;
+  let h = `<div class="sheet" style="width:${L.paperW * kk}px;height:${H}px">` + cutsHTML(g, kk, H, true);
+  sh.slots.forEach((slot, i) => {
+    const w = g.win[i], r = rectOf(slot, w);
+    h += `<div class="slot${r ? ' has' : ''}" style="left:${w.x * kk}px;top:${w.y * kk}px;width:${w.w * kk}px;height:${w.h * kk}px">`;
+    if (r) { const iw = r.f.p.w * r.s * kk, ih = r.f.p.h * r.s * kk; h += `<img src="${r.f.p.thumb}" alt="" style="width:${iw}px;height:${ih}px;transform:translate(${(r.cx - w.x) * kk - iw / 2}px,${(r.cy - w.y) * kk - ih / 2}px) rotate(${slot.r * 90}deg)">`; }
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+function renderStrip() {
+  const strip = $('#strip'), kk = (LANDQ.matches ? 76 : 110) / L.paperW;
+  strip.innerHTML = sheets.map((sh, n) => `<button type="button" class="mini${n === cur ? ' cur' : ''}" data-n="${n}" aria-label="${esc(t('sheetN', {n: n + 1}))}"${n === cur ? ' aria-current="true"' : ''}>${miniHTML(sh, kk)}<span>${n + 1}</span></button>`).join('');
+  const c = strip.querySelector('.cur');
+  if (c && (c.offsetLeft < strip.scrollLeft || c.offsetLeft + c.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2;
+}
+function renderExpInfo() {
+  const kk = L.dpi / 25.4;
+  $('#expInfo').textContent = t('exportInfo', {size: sizeLabel(), px: `${Math.round(L.paperW * kk)} × ${Math.round(L.paperH * kk)}`, dpi: L.dpi});
+  $('#saveHint').textContent = inClaude() ? t('saveHintClaude') : t(zipOn() ? 'saveHint' : 'saveHintNoZip');
+}
+function renderSub() { $('#sub').textContent = t('subtitle', {size: sizeLabel()}); }
+function renderAll() {
+  cur = clamp(cur, 0, sheets.length - 1);
+  buildEditor(); renderNav(); renderControls(); renderReadout(); renderTray(); renderStrip(); renderExpInfo(); renderSub();
+  $('#sampleNote').hidden = !photos.some(p => p.sample);
+}
+function changed(rebuild) {
+  if (!sheets.length) sheets = [newSheet()];
+  cur = clamp(cur, 0, sheets.length - 1);
+  if (rebuild) buildEditor(); else { updSlot(0); updSlot(1); drawDims(); }
+  renderNav(); renderControls(); renderReadout(); renderTray(); renderStrip();
+  $('#sampleNote').hidden = !photos.some(p => p.sample);
+  scheduleSave();
+}
+function live(i) { updSlot(i); drawDims(); renderReadout(); renderControls(); }
+
+/* ---------- Gesten im Fenster: 1 Finger verschieben, 2 Finger zoomen ---------- */
+const ptrs = new Map();
+let raf = 0, wheelSnap = null, wheelT = 0, sliderSnap = null;
+const toMM = e => { const r = sheetEl.getBoundingClientRect(); return {x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k}; };
+function markSel(i) {
+  if (sel === i) return;
+  sel = i;
+  sheetEl.querySelectorAll('.slot').forEach(el => el.classList.toggle('sel', +el.dataset.i === i));
+  drawDims(); renderControls(); renderReadout();
+}
+function baseline() {
+  const slot = S().slots[gest.i], win = geo().win[gest.i], cx = win.x + win.w / 2, cy = win.y + win.h / 2, pts = [...ptrs.values()];
+  gest.z0 = slot.z; gest.px0 = slot.x * win.w; gest.py0 = slot.y * win.h;
+  if (pts.length >= 2) { gest.m0 = {x: (pts[0].x + pts[1].x) / 2 - cx, y: (pts[0].y + pts[1].y) / 2 - cy}; gest.d0 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1; }
+  else if (pts.length) gest.m0 = {x: pts[0].x - cx, y: pts[0].y - cy};
+}
+sheetEl.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.slot');
+  if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const i = +el.dataset.i;
+  if (gest && gest.i !== i) return;
+  markSel(i);
+  const slot = S().slots[i];
+  if (!P(slot.pid)) return;
+  e.preventDefault();
+  try { el.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+  ptrs.set(e.pointerId, toMM(e));
+  if (!gest) { gest = {i, snap: snap(), moved: false}; ghost.src = P(slot.pid).prev; }
+  baseline();
+});
+sheetEl.addEventListener('pointermove', e => {
+  if (!gest || !ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, toMM(e));
+  const slot = S().slots[gest.i], win = geo().win[gest.i], cx = win.x + win.w / 2, cy = win.y + win.h / 2, pts = [...ptrs.values()];
+  const f = fit(slot, win); if (!f) return;
+  let m, z = gest.z0;
+  if (pts.length >= 2) { m = {x: (pts[0].x + pts[1].x) / 2 - cx, y: (pts[0].y + pts[1].y) / 2 - cy}; z = gest.z0 * Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) / gest.d0; }
+  else m = {x: pts[0].x - cx, y: pts[0].y - cy};
+  z = clamp(z, f.zMin, f.zMax);
+  const sc = z / gest.z0, before = slot.x + '|' + slot.y + '|' + slot.z;
+  slot.z = z;
+  slot.x = (m.x - (gest.m0.x - gest.px0) * sc) / win.w;
+  slot.y = (m.y - (gest.m0.y - gest.py0) * sc) / win.h;
+  clampSlot(slot, win);
+  if (before !== slot.x + '|' + slot.y + '|' + slot.z) { gest.moved = true; ghost.classList.add('on'); }
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (gest) live(gest.i); });
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size && gest) { baseline(); return; }
+  if (!gest) return;
+  ghost.classList.remove('on');
+  const g = gest; gest = null;
+  if (g.moved) { undo.push(g.snap); if (undo.length > 60) undo.shift(); live(g.i); renderStrip(); scheduleSave(); }
+  if (pendingResize) { pendingResize = false; onResize(); }
+}
+sheetEl.addEventListener('pointerup', endPtr);
+sheetEl.addEventListener('pointercancel', endPtr);
+sheetEl.addEventListener('lostpointercapture', endPtr);
+sheetEl.addEventListener('click', e => {
+  const el = e.target.closest('.slot'); if (!el) return;
+  const i = +el.dataset.i;
+  markSel(i);
+  if (P(S().slots[i].pid)) return;
+  if (photos.some(p => !p.sample)) toast(t('pickBelow')); else $('#file').click();
+});
+sheetEl.addEventListener('wheel', e => {
+  const el = e.target.closest('.slot'); if (!el) return;
+  const i = +el.dataset.i, slot = S().slots[i], win = geo().win[i], f = fit(slot, win);
+  if (!f) return;
+  e.preventDefault(); markSel(i);
+  if (!wheelSnap) wheelSnap = snap();
+  const c = toMM(e), mx = c.x - win.x - win.w / 2, my = c.y - win.y - win.h / 2;
+  const z0 = slot.z, z = clamp(z0 * Math.exp(-e.deltaY * 0.0015), f.zMin, f.zMax), sc = z / z0;
+  slot.z = z; slot.x = (mx - (mx - slot.x * win.w) * sc) / win.w; slot.y = (my - (my - slot.y * win.h) * sc) / win.h;
+  clampSlot(slot, win); live(i);
+  clearTimeout(wheelT);
+  wheelT = setTimeout(() => { undo.push(wheelSnap); wheelSnap = null; renderStrip(); renderControls(); scheduleSave(); }, 400);
+}, {passive: false});
+sheetEl.addEventListener('focusin', e => { const el = e.target.closest('.slot'); if (el) markSel(+el.dataset.i); });
+sheetEl.addEventListener('keydown', e => {
+  const el = e.target.closest('.slot'); if (!el) return;
+  const i = +el.dataset.i, slot = S().slots[i], win = geo().win[i];
+  if (!P(slot.pid)) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } return; }
+  const st = e.shiftKey ? 0.1 : 0.02, mv = {ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st]}[e.key];
+  const zf = {'+': 1.1, '=': 1.1, '-': 1 / 1.1}[e.key];
+  if (!mv && !zf) return;
+  e.preventDefault(); snapshot();
+  if (mv) { slot.x += mv[0]; slot.y += mv[1]; } else { slot.z *= zf; slot.x *= zf; slot.y *= zf; }
+  clampSlot(slot, win); changed(false);
+});
+
+/* ---------- Werkzeuge ---------- */
+function zoomBy(fac) {
+  const slot = S().slots[sel], win = geo().win[sel], f = fit(slot, win); if (!f) return;
+  snapshot();
+  const z0 = slot.z; slot.z = clamp(z0 * fac, f.zMin, f.zMax);
+  slot.x *= slot.z / z0; slot.y *= slot.z / z0;
+  clampSlot(slot, win); changed(false);
+}
+function act(fn) {
+  const slot = S().slots[sel], win = geo().win[sel], f = fit(slot, win); if (!f) return;
+  snapshot(); fn(slot, f); clampSlot(slot, win); changed(false);
+}
+function doUndo() {
+  const s = undo.pop(); if (!s) { toast(t('nothingUndo')); return; }
+  const o = JSON.parse(s);
+  sheets = o.sheets.map(sh => ({id: sh.id, slots: [fixSlot(sh.slots[0]), fixSlot(sh.slots[1])]}));
+  cur = clamp(o.cur, 0, sheets.length - 1); sel = o.sel ? 1 : 0;
+  changed(true);
+}
+$('#selL').addEventListener('click', () => markSel(0));
+$('#selR').addEventListener('click', () => markSel(1));
+$('#zOut').addEventListener('click', () => zoomBy(1 / 1.15));
+$('#zIn').addEventListener('click', () => zoomBy(1.15));
+$('#zoom').addEventListener('input', e => {
+  const slot = S().slots[sel], win = geo().win[sel], f = fit(slot, win); if (!f) return;
+  if (!sliderSnap) sliderSnap = snap();
+  const z0 = slot.z, z = f.zMin * Math.pow(f.zMax / f.zMin, e.target.value / 1000);
+  slot.z = z; slot.x *= z / z0; slot.y *= z / z0;
+  clampSlot(slot, win); updSlot(sel); drawDims(); renderReadout();
+  $('#zVal').textContent = Math.round(slot.z * 100) + ' %';
+});
+$('#zoom').addEventListener('change', () => { if (sliderSnap) { undo.push(sliderSnap); sliderSnap = null; } renderControls(); renderStrip(); scheduleSave(); });
+$('#lock').addEventListener('change', e => act(s => { s.free = !e.target.checked; }));
+$('#fill').addEventListener('click', () => act(s => { s.free = false; s.z = 1; s.x = 0; s.y = 0; }));
+$('#whole').addEventListener('click', () => act((s, f) => { s.free = true; s.z = f.contain / f.cover; s.x = 0; s.y = 0; }));
+$('#center').addEventListener('click', () => act(s => { s.x = 0; s.y = 0; }));
+$('#rotate').addEventListener('click', () => act(s => { s.r = (s.r + 1) % 4; s.x = 0; s.y = 0; }));
+$('#remove').addEventListener('click', () => { if (!S().slots[sel].pid) return; snapshot(); S().slots[sel] = newSlot(); changed(true); });
+$('#swap').addEventListener('click', () => { snapshot(); S().slots.reverse(); changed(true); });
+$('#undo').addEventListener('click', doUndo);
+
+/* ---------- Blätter ---------- */
+$('#prev').addEventListener('click', () => { if (cur > 0) { cur--; changed(true); } });
+$('#next').addEventListener('click', () => { if (cur < sheets.length - 1) { cur++; changed(true); } });
+$('#addSheet').addEventListener('click', () => { snapshot(); sheets.splice(cur + 1, 0, newSheet()); cur++; sel = 0; changed(true); });
+$('#delSheet').addEventListener('click', () => {
+  snapshot();
+  if (sheets.length > 1) { sheets.splice(cur, 1); cur = Math.min(cur, sheets.length - 1); } else sheets[0] = newSheet();
+  changed(true); toast(t('sheetDeleted'));
+});
+$('#strip').addEventListener('click', e => { const b = e.target.closest('.mini'); if (b) { cur = +b.dataset.n; changed(true); } });
+$('#strip').addEventListener('keydown', e => {
+  const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (!d) return;
+  e.preventDefault(); const n = clamp(cur + d, 0, sheets.length - 1);
+  if (n !== cur) { cur = n; changed(true); const b = $('#strip .cur'); if (b) b.focus(); }
+});
+
+/* ---------- Fotos laden ---------- */
+function decode(blob) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => res({img, done: () => URL.revokeObjectURL(url)})); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    img.src = url;
+  });
+}
+function toJpeg(src, w, h, max, q) {
+  const s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob(b => (b ? res({b, c}) : rej(new Error('blob'))), 'image/jpeg', q));
+}
+function mkPhoto(o) { o.prev = URL.createObjectURL(o.prevBlob); o.thumb = URL.createObjectURL(o.thumbBlob); return o; }
+async function importFile(file) {
+  const d = await decode(file), w = d.img.naturalWidth, h = d.img.naturalHeight;
+  try {
+    if (!w || !h) throw new Error('size');
+    let blob = file;
+    if (w * h > 48e6) blob = (await toJpeg(d.img, w, h, 7000, 0.95)).b;
+    const pv = await toJpeg(d.img, w, h, 1600, 0.86), th = await toJpeg(pv.c, pv.c.width, pv.c.height, 320, 0.8);
+    pv.c.width = pv.c.height = th.c.width = th.c.height = 0;
+    return mkPhoto({id: uid(), o: Date.now() + seq / 1000, name: String(file.name || 'Foto'), w, h, blob, prevBlob: pv.b, thumbBlob: th.b});
+  } finally { d.done(); }
+}
+function clearSamples() {
+  photos.filter(p => p.sample).forEach(p => { URL.revokeObjectURL(p.prev); URL.revokeObjectURL(p.thumb); });
+  photos = photos.filter(p => !p.sample);
+  sheets.forEach(sh => sh.slots.forEach((s, i) => { if (s.pid && !P(s.pid)) sh.slots[i] = newSlot(); }));
+  undo = [];
+}
+function autoFill(list) {
+  const q = list.map(p => p.id); let first = null;
+  const put = (n, i) => { sheets[n].slots[i] = newSlot(q.shift()); if (!first) first = [n, i]; };
+  if (q.length && !P(S().slots[sel].pid)) put(cur, sel);
+  for (let n = 0; n < sheets.length && q.length; n++) for (let i = 0; i < 2 && q.length; i++) if (!P(sheets[n].slots[i].pid)) put(n, i);
+  while (q.length) { sheets.push(newSheet()); const n = sheets.length - 1; put(n, 0); if (q.length) put(n, 1); }
+  if (first) { cur = first[0]; sel = first[1]; }
+}
+async function addFiles(list) {
+  const files = [...list].filter(f => f && (/^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name || '')));
+  if (!files.length) return;
+  if (photos.some(p => p.sample)) clearSamples();
+  const added = [], bad = [];
+  for (let j = 0; j < files.length; j++) {
+    busy(t('loading', {n: j + 1, m: files.length}));
+    try { const p = await importFile(files[j]); photos.push(p); added.push(p); dbPutPhoto(p); }
+    catch (e) { bad.push(files[j].name || '?'); }
+  }
+  busy();
+  if (added.length) { snapshot(); autoFill(added); }
+  changed(true);
+  if (bad.length) toast(t('errDecode', {name: bad.join(', ')}), 9000);
+  const r = mat.getBoundingClientRect();
+  if (added.length && (r.top < -40 || r.top > innerHeight * 0.5)) mat.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+$('#file').addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; addFiles(fl); });
+document.querySelectorAll('label[for="file"]').forEach(l => {
+  l.tabIndex = 0;
+  l.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+});
+document.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
+
+/* ---------- Fotoliste: antippen = einsetzen, gedrückt halten + ziehen = auf ein Fenster schieben ---------- */
+const tray = $('#tray'), dg = $('#dg');
+let drag = null, dragEnded = 0;
+function placePhoto(pid, i) {
+  if (!P(pid)) return;
+  snapshot(); S().slots[i] = newSlot(pid); sel = i; changed(true);
+}
+$('#purge').addEventListener('click', () => {
+  const used = new Set(); sheets.forEach(sh => sh.slots.forEach(s => used.add(s.pid)));
+  photos.filter(p => !used.has(p.id)).forEach(p => {
+    URL.revokeObjectURL(p.prev); URL.revokeObjectURL(p.thumb);
+    if (!p.sample) DB.del('photos', p.id).catch(() => {});
+  });
+  photos = photos.filter(p => used.has(p.id));
+  changed(true);
+});
+tray.addEventListener('click', e => {
+  const th = e.target.closest('.thumb');
+  if (th && Date.now() - dragEnded > 450) placePhoto(th.dataset.pid, sel);
+});
+tray.addEventListener('keydown', e => {
+  const th = e.target.closest('.thumb');
+  if (th && e.target === th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); placePhoto(th.dataset.pid, sel); }
+});
+tray.addEventListener('contextmenu', e => { if (e.target.closest('.thumb')) e.preventDefault(); });
+tray.addEventListener('touchmove', e => { if (drag && drag.on) e.preventDefault(); }, {passive: false});
+tray.addEventListener('pointerdown', e => {
+  const th = e.target.closest('.thumb');
+  if (!th || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  drag = {pid: th.dataset.pid, el: th, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, mouse: e.pointerType === 'mouse', target: null, timer: 0};
+  if (!drag.mouse) { const d = drag; d.timer = setTimeout(() => { if (drag === d && !d.on) startDrag(d.x0, d.y0); }, 320); }
+});
+function startDrag(x, y) {
+  const p = P(drag.pid); if (!p) { drag = null; return; }
+  drag.on = true; drag.lx = [x, y]; drag.el.classList.add('lift');
+  dg.style.backgroundImage = `url('${p.thumb}')`; dg.hidden = false; moveDrag(x, y);
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* egal */ }
+}
+function moveDrag(x, y) {
+  dg.style.transform = `translate(${x - 43}px,${y - 104}px)`;
+  const hit = document.elementFromPoint(x, y), s = hit && hit.closest('#sheet .slot');
+  sheetEl.querySelectorAll('.slot.drop').forEach(el => { if (el !== s) el.classList.remove('drop'); });
+  if (s) s.classList.add('drop');
+  drag.target = s ? +s.dataset.i : null;
+}
+/* am Bildschirmrand automatisch scrollen, damit das Blatt beim Ziehen erreichbar ist */
+let edgeRaf = 0;
+function edgeScroll() {
+  edgeRaf = 0;
+  if (!drag || !drag.on) return;
+  const y = drag.lx[1], m = 90, v = y < m ? -Math.ceil((m - y) / 5) : y > innerHeight - m ? Math.ceil((y - innerHeight + m) / 5) : 0;
+  if (!v) return;
+  const before = scrollY; scrollBy(0, v);
+  if (scrollY !== before) { moveDrag(drag.lx[0], drag.lx[1]); edgeRaf = requestAnimationFrame(edgeScroll); }
+}
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.on) {
+    const d = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+    if (drag.mouse && d > 6) startDrag(e.clientX, e.clientY);
+    else if (!drag.mouse && d > 10) { clearTimeout(drag.timer); drag = null; }
+    return;
+  }
+  drag.lx = [e.clientX, e.clientY];
+  moveDrag(e.clientX, e.clientY);
+  if (!edgeRaf) edgeRaf = requestAnimationFrame(edgeScroll);
+});
+function endDrag(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null; clearTimeout(d.timer);
+  if (!d.on) return;
+  dragEnded = Date.now(); dg.hidden = true; d.el.classList.remove('lift');
+  sheetEl.querySelectorAll('.slot.drop').forEach(el => el.classList.remove('drop'));
+  if (!cancel && d.target != null) placePhoto(d.pid, d.target);
+}
+document.addEventListener('pointerup', e => endDrag(e, false));
+document.addEventListener('pointercancel', e => endDrag(e, true));
+
+/* ---------- Bild erstellen (JPG in der gewählten Auflösung) ---------- */
+function drawCuts(x, kk, W, H) {
+  if (L.lines === 'none') return;
+  const lw = Math.max(1, Math.round(L.lineW * kk)), len = Math.round(Math.min(6, L.paperH / 4) * kk);
+  x.fillStyle = L.lineColor;
+  for (const c of geo().cut) {
+    const l = Math.round(c * kk - lw / 2);
+    if (L.lines === 'full') x.fillRect(l, 0, lw, H); else { x.fillRect(l, 0, lw, len); x.fillRect(l, H - len, lw, len); }
+  }
+}
+async function setDpi(blob, dpi) {
+  try {
+    const b = new Uint8Array(await blob.arrayBuffer());
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF && b[3] === 0xE0 && b[6] === 0x4A && b[7] === 0x46 && b[8] === 0x49 && b[9] === 0x46 && b[10] === 0) {
+      b[13] = 1; b[14] = dpi >> 8; b[15] = dpi & 255; b[16] = dpi >> 8; b[17] = dpi & 255;
+      return new Blob([b], {type: 'image/jpeg'});
+    }
+  } catch (e) { /* dann ohne dpi-Angabe */ }
+  return blob;
+}
+async function renderSheet(sh, dpi) {
+  const kk = dpi / 25.4, W = Math.round(L.paperW * kk), H = Math.round(L.paperH * kk), g = geo();
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  for (let i = 0; i < 2; i++) {
+    const slot = sh.slots[i], win = g.win[i], r = rectOf(slot, win); if (!r) continue;
+    const p = r.f.p;
+    let src;
+    try { src = await decode(p.blob); } catch (e) { src = await decode(p.prevBlob); }
+    const x0 = Math.round(win.x * kk), y0 = Math.round(win.y * kk), x1 = Math.round((win.x + win.w) * kk), y1 = Math.round((win.y + win.h) * kk);
+    x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip();
+    x.translate(r.cx * kk, r.cy * kk); x.rotate(slot.r * Math.PI / 2);
+    const iw = p.w * r.s * kk, ih = p.h * r.s * kk;
+    x.drawImage(src.img, -iw / 2, -ih / 2, iw, ih);
+    x.restore(); src.done();
+  }
+  drawCuts(x, kk, W, H);
+  const blob = await new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('blob'))), 'image/jpeg', 0.95));
+  c.width = c.height = 0;
+  return setDpi(blob, dpi);
+}
+const CRC = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let j = 0; j < 8; j++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [], d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true); lh.setUint32(18, n, true); lh.setUint32(22, n, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh, name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true); ch.setUint32(20, n, true); ch.setUint32(24, n, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    central.push(ch, name);
+    off += 30 + name.length + n;
+  }
+  const size = central.reduce((a, p) => a + p.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end], {type: 'application/zip'});
+}
+
+/* ---------- Speichern: jedes Blatt als eigenes JPG, dazu eine Sicherungs-ZIP ---------- */
+let dlP = null;
+async function saveOne(name, blob) {
+  if (inClaude()) {
+    if (!dlP) dlP = Promise.resolve().then(() => window.claude.use('downloads')).catch(() => null);
+    const ns = await dlP;
+    if (!ns || typeof ns.save !== 'function') return 'none';
+    for (let k2 = 0; k2 < 4; k2++) {
+      try { await ns.save({filename: name, data: blob}); return 'ok'; }
+      catch (e) { const c = (e && e.code) || 'unavailable'; if (c === 'rate_limited' && k2 < 3) { await sleep(1600); continue; } return c; }
+    }
+    return 'rate_limited';
+  }
+  if (framed) return 'none';
+  const a = document.createElement('a'), u = URL.createObjectURL(blob);
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+  await sleep(500);
+  return 'ok';
+}
+const stamp = () => { const d = new Date(), p = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; };
+const jpgName = (st, n) => `mini-foto_${st}_${String(n + 1).padStart(2, '0')}.jpg`;
+const hasPhoto = sh => sh.slots.some(s => P(s.pid));
+function reportFail(res, blob) {
+  if (res === 'declined') { toast(t('declined')); return; }
+  if (res === 'rate_limited') { toast(t('waitRetry')); return; }
+  if (res === 'too_large') { toast(t('tooLarge'), 6000); return; }
+  toast(t('noSaveHere'), 9000);
+  if (blob) openPv(blob, true);
+}
+async function saveFiles(files, st) {
+  let res = 'ok';
+  for (const f of files) { res = await saveOne(f.name, f.blob); if (res !== 'ok') break; }
+  if (res !== 'ok') { reportFail(res, files.length === 1 ? files[0].blob : null); return; }
+  let zipped = false;
+  if (zipOn()) {
+    try {
+      const parts = [];
+      for (const f of files) parts.push({name: f.name, data: new Uint8Array(await f.blob.arrayBuffer())});
+      zipped = (await saveOne(`mini-fotos-sicherung_${st}.zip`, makeZip(parts))) === 'ok';
+    } catch (e) { zipped = false; }
+  }
+  toast(t(zipped ? 'savedZip' : 'savedN', {n: files.length}), 6000);
+}
+async function saveSheets(list) {
+  if (!list.length) { toast(t('emptyExport')); return; }
+  const st = stamp(), files = [];
+  try {
+    for (let j = 0; j < list.length; j++) {
+      busy(list.length > 1 ? t('zipping', {n: j + 1, m: list.length}) : t('rendering'));
+      files.push({name: jpgName(st, list[j].n), blob: await renderSheet(list[j].sh, L.dpi)});
+    }
+  } catch (e) { busy(); toast(t('errRender'), 8000); return; }
+  busy();
+  await saveFiles(files, st);
+}
+$('#dl').addEventListener('click', () => saveSheets(hasPhoto(S()) ? [{sh: S(), n: cur}] : []));
+$('#dlAll').addEventListener('click', () => saveSheets(sheets.map((sh, n) => ({sh, n})).filter(o => hasPhoto(o.sh))));
+
+/* Vorschau */
+let pv = {blob: null, url: '', n: 0};
+async function openPv(blob, hint) {
+  if (!blob) {
+    if (!hasPhoto(S())) { toast(t('emptyExport')); return; }
+    busy(t('rendering'));
+    try { blob = await renderSheet(S(), L.dpi); } catch (e) { toast(t('errRender'), 8000); return; } finally { busy(); }
+  }
+  if (pv.url) URL.revokeObjectURL(pv.url);
+  pv = {blob, url: URL.createObjectURL(blob), n: cur};
+  $('#pvImg').src = pv.url; $('#pvImg').alt = t('sheetN', {n: cur + 1});
+  $('#pvHint').hidden = !hint; $('#pvHint').textContent = hint ? t('holdToSave') : '';
+  $('#pv').hidden = false; $('#pvClose').focus();
+}
+function closePv() { $('#pv').hidden = true; $('#pvBtn').focus(); }
+$('#pvBtn').addEventListener('click', () => openPv(null, false));
+$('#pvClose').addEventListener('click', closePv);
+$('#pv').addEventListener('click', e => { if (e.target.id === 'pv') closePv(); });
+$('#pvDl').addEventListener('click', () => { if (pv.blob) { const st = stamp(); saveFiles([{name: jpgName(st, pv.n), blob: pv.blob}], st); } });
+
+/* ---------- Einstellungen ---------- */
+const setEl = $('#set');
+const presetOf = l => { const key = l.paperW + 'x' + l.paperH; return ['130x90', '127x89', '150x100'].includes(key) ? key : 'custom'; };
+const num = id => { const v = parseFloat(String($(id).value).replace(',', '.').trim()); return Number.isFinite(v) ? v : NaN; };
+function renderCalc(l) { const g = geo(l); $('#calc').textContent = t('windowInfo', {w: nf(g.w), h: nf(g.h), r: ratioName(g.w, g.h), cw: nf(g.cellW), ch: nf(l.paperH)}); }
+function renderZip() {
+  $('#zipToggle').checked = zipOn(); $('#zipToggle').disabled = inClaude();
+  $('#zipHint').textContent = t(inClaude() ? 'zipClaude' : 'zipHint');
+}
+function fillSettings() {
+  const pr = presetOf(L);
+  $('#fPaper').value = pr; $('#customRow').hidden = pr !== 'custom';
+  $('#fW').value = nfs(L.paperW); $('#fH').value = nfs(L.paperH);
+  $('#fA').value = nfs(L.margin); $('#fB').value = nfs(L.bottom); $('#fS').value = nfs(L.gap);
+  $('#fLines').value = L.lines; $('#fColor').value = L.lineColor; $('#fLW').value = nfs(L.lineW); $('#fDpi').value = String(L.dpi);
+  $('#setLang').value = lang; $('#setErr').hidden = true; renderCalc(L); renderZip();
+}
+function applyLayout(n) {
+  L = n; LS.set('mf.layout', L);
+  sheets.forEach(sh => sh.slots.forEach((s, i) => clampSlot(s, geo().win[i])));
+  renderCalc(L); renderExpInfo(); renderSub(); changed(true);
+}
+function onSetInput(e) {
+  if (e.target.id === 'fPaper') {
+    const v = $('#fPaper').value; $('#customRow').hidden = v !== 'custom';
+    if (v !== 'custom') { const [a, b] = v.split('x').map(Number); $('#fW').value = nfs(a); $('#fH').value = nfs(b); }
+  }
+  const n = {paperW: num('#fW'), paperH: num('#fH'), margin: num('#fA'), bottom: num('#fB'), gap: num('#fS'), lines: $('#fLines').value, lineColor: $('#fColor').value, lineW: num('#fLW'), dpi: +$('#fDpi').value};
+  const ok = validLayout(n);
+  $('#setErr').hidden = ok; $('#setErr').textContent = ok ? '' : t('invalid');
+  if (ok) applyLayout(n);
+}
+function openSettings() { fillSettings(); setEl.hidden = false; $('#closeSet').focus(); }
+function closeSettings() { setEl.hidden = true; $('#openSet').focus(); }
+$('#openSet').addEventListener('click', openSettings);
+$('#closeSet').addEventListener('click', closeSettings);
+setEl.addEventListener('click', e => { if (e.target === setEl) closeSettings(); });
+setEl.addEventListener('input', e => { if (!['setLang', 'zipToggle'].includes(e.target.id)) onSetInput(e); });
+$('#zipToggle').addEventListener('change', e => { zipWanted = e.target.checked; LS.set('mf.zip', zipWanted); renderExpInfo(); });
+$('#setLang').addEventListener('change', e => setLang(e.target.value));
+$('#lang').addEventListener('change', e => setLang(e.target.value));
+$('#setReset').addEventListener('click', () => { applyLayout(Object.assign({}, L, {paperW: 130, paperH: 90, gap: 8, margin: 8, bottom: 14.5})); fillSettings(); });
+let restartArm = 0, restartT = 0;
+$('#restart').addEventListener('click', async () => {
+  const sp = $('#restart span');
+  if (Date.now() - restartArm > 4000) {
+    restartArm = Date.now(); sp.textContent = t('restartConfirm');
+    clearTimeout(restartT); restartT = setTimeout(() => { sp.textContent = t('restart'); }, 4000);
+    return;
+  }
+  restartArm = 0; clearTimeout(restartT); sp.textContent = t('restart');
+  photos.forEach(p => { URL.revokeObjectURL(p.prev); URL.revokeObjectURL(p.thumb); });
+  photos = []; sheets = [newSheet()]; cur = 0; sel = 0; undo = [];
+  try { await DB.clear(); } catch (e) { /* egal */ }
+  closeSettings(); changed(true);
+});
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('#pv').hidden) closePv(); else if (!setEl.hidden) closeSettings();
+});
+
+/* ---------- Sprache ---------- */
+function setLang(l) {
+  if (!TX[l] || l === lang) return;
+  lang = l; LS.set('mf.lang', l); applyTexts(); renderAll(); if (!setEl.hidden) fillSettings();
+}
+function applyTexts() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { const s = t(el.dataset.i18nAria); el.setAttribute('aria-label', s); el.title = s; });
+  const u = t('cm'), o = $('#fPaper').options;
+  o[0].text = `13 × 9 ${u}`; o[1].text = `${nfs(12.7)} × ${nfs(8.9)} ${u} (${nfs(3.5)} × 5″)`; o[2].text = `15 × 10 ${u}`;
+  $('#lang').value = lang; $('#setLang').value = lang;
+  renderZip();
+}
+
+/* ---------- Kleinkram ---------- */
+let toastT = 0;
+function toast(msg, ms) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 3500); }
+function busy(text) { $('#busy').hidden = !text; if (text) $('#busyText').textContent = text; }
+
+/* ---------- Zwischenspeicher auf dem Gerät (IndexedDB) ---------- */
+const DB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const rq = indexedDB.open('mini-fotos', 1);
+    rq.onupgradeneeded = () => { const d = rq.result; if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', {keyPath: 'id'}); if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta'); };
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); rq.onblocked = () => rej(new Error('blocked'));
+  }));
+  const run = (store, mode, fn) => open().then(d => new Promise((res, rej) => {
+    const tx = d.transaction(store, mode), r = fn(tx.objectStore(store));
+    tx.oncomplete = () => res(r ? r.result : undefined); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  }));
+  return {
+    put: (store, val, key) => run(store, 'readwrite', st => (key === undefined ? st.put(val) : st.put(val, key))),
+    get: (store, key) => run(store, 'readonly', st => st.get(key)),
+    all: store => run(store, 'readonly', st => st.getAll()),
+    del: (store, key) => run(store, 'readwrite', st => st.delete(key)),
+    clear: () => run('photos', 'readwrite', st => st.clear()).then(() => run('meta', 'readwrite', st => st.clear()))
+  };
+})();
+let saveT = 0;
+function saveMeta() {
+  if (!photos.some(p => !p.sample)) { DB.del('meta', 'project').catch(() => {}); return; }
+  DB.put('meta', {v: 1, cur, sel, sheets: sheets.map(sh => ({id: sh.id, slots: sh.slots}))}, 'project').catch(() => {});
+}
+function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(saveMeta, 500); }
+function dbPutPhoto(p) { DB.put('photos', {id: p.id, o: p.o, name: p.name, w: p.w, h: p.h, blob: p.blob, prevBlob: p.prevBlob, thumbBlob: p.thumbBlob}).catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(saveT); saveMeta(); } });
+async function restore() {
+  try {
+    const meta = await DB.get('meta', 'project');
+    if (!meta || !Array.isArray(meta.sheets) || !meta.sheets.length) { DB.clear().catch(() => {}); return false; }
+    const rows = (await DB.all('photos')) || [];
+    const ok = rows.filter(r => r && r.id && r.blob && r.prevBlob && r.thumbBlob && r.w > 0 && r.h > 0);
+    if (!ok.length) return false;
+    ok.sort((a, b) => (a.o || 0) - (b.o || 0));
+    photos = ok.map(r => mkPhoto({id: r.id, o: r.o, name: r.name, w: r.w, h: r.h, blob: r.blob, prevBlob: r.prevBlob, thumbBlob: r.thumbBlob}));
+    sheets = meta.sheets.map(sh => ({id: (sh && sh.id) || uid(), slots: [0, 1].map(i => fixSlot(sh && sh.slots && sh.slots[i]))}));
+    cur = clamp(meta.cur | 0, 0, sheets.length - 1); sel = meta.sel ? 1 : 0;
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- Beispielfotos ---------- */
+function makeSample(kind) {
+  const c = document.createElement('canvas'), W = (c.width = kind ? 1800 : 1200), H = (c.height = kind ? 1200 : 1800), x = c.getContext('2d');
+  const lg = (y0, y1, cols) => { const g = x.createLinearGradient(0, y0, 0, y1); cols.forEach((s, i) => g.addColorStop(i / (cols.length - 1), s)); return g; };
+  if (!kind) {
+    const hz = H * 0.6;
+    x.fillStyle = lg(0, hz, ['#27245c', '#8c3f78', '#e0716a', '#ffc27a']); x.fillRect(0, 0, W, hz);
+    x.fillStyle = '#fff0c4'; x.beginPath(); x.arc(W / 2, hz, 190, Math.PI, 2 * Math.PI); x.fill();
+    x.fillStyle = lg(hz, H, ['#6b4a7a', '#2a2a55', '#121634']); x.fillRect(0, hz, W, H - hz);
+    for (let i = 0; i < 16; i++) { const y = hz + 12 + i * i * 2.6 + i * 10, w = 400 - i * 19; x.fillStyle = `rgba(255,214,160,${(0.62 - i * 0.032).toFixed(3)})`; x.fillRect(W / 2 - w / 2, y, w, 5 + i * 0.7); }
+    x.fillStyle = '#1b1631'; x.fillRect(838, hz - 190, 7, 186);
+    x.beginPath(); x.moveTo(850, hz - 182); x.lineTo(850, hz - 26); x.lineTo(948, hz - 26); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(780, hz - 16); x.lineTo(960, hz - 16); x.lineTo(935, hz + 6); x.lineTo(800, hz + 6); x.closePath(); x.fill();
+  } else {
+    x.fillStyle = lg(0, H * 0.75, ['#6fa8dc', '#cfe3f1', '#f4efe6']); x.fillRect(0, 0, W, H);
+    const ridge = (base, amp, col, ph) => {
+      x.fillStyle = col; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= 36; i++) x.lineTo(i / 36 * W, base - Math.abs(Math.sin(i * 0.55 + ph)) * amp - Math.sin(i * 1.7 + ph) * amp * 0.18);
+      x.lineTo(W, H); x.closePath(); x.fill();
+    };
+    ridge(H * 0.55, H * 0.32, '#a9bccd', 0.4); ridge(H * 0.63, H * 0.22, '#6d88a0', 1.9); ridge(H * 0.71, H * 0.12, '#38536a', 3.3);
+    x.fillStyle = lg(H * 0.74, H, ['#7fa7c4', '#36597a']); x.fillRect(0, H * 0.74, W, H * 0.26);
+  }
+  return new Promise((res, rej) => c.toBlob(b => (b ? res({b, w: W, h: H}) : rej(new Error('blob'))), 'image/jpeg', 0.9));
+}
+async function loadSamples() {
+  const a = await makeSample(0), b = await makeSample(1);
+  photos = [a, b].map((s, n) => mkPhoto({id: 'beispiel-' + (n + 1), o: n, name: 'Beispiel ' + (n + 1), w: s.w, h: s.h, blob: s.b, prevBlob: s.b, thumbBlob: s.b, sample: true}));
+  sheets = [{id: uid(), slots: [newSlot(photos[0].id), newSlot(photos[1].id)]}]; cur = 0; sel = 0;
+}
+
+/* ---------- Größe ---------- */
+function onResize() {
+  if (gest) { pendingResize = true; return; }
+  if (Math.abs(targetWidth() - L.paperW * k) < 1) { gridAlign(); return; }
+  buildEditor();
+}
+
+/* ---------- Als App installieren (Chrome) ---------- */
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!standalone()) $('#install').hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; $('#install').hidden = true; });
+$('#install').addEventListener('click', async () => {
+  if (!installEvt) return;
+  const ev = installEvt; installEvt = null;
+  try { await ev.prompt(); await ev.userChoice; } catch (e) { /* egal */ }
+  $('#install').hidden = true;
+});
+
+/* ---------- Start ---------- */
+async function boot() {
+  document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', ICON[el.dataset.ic] || ''));
+  sheets = [newSheet()];
+  applyTexts(); renderAll();
+  const ok = await restore();
+  if (!ok) { try { await loadSamples(); } catch (e) { sheets = [newSheet()]; } }
+  renderAll();
+  const ro = new ResizeObserver(onResize); ro.observe(mat);
+  addEventListener('resize', onResize);
+  LANDQ.addEventListener('change', () => { buildEditor(); renderStrip(); });
+  if ('serviceWorker' in navigator && window.isSecureContext && !framed && !inClaude()) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+boot();
+}
+</script>
+</body>
+</html>
